@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="portal-panel">
+  <div class="brand-mark success">OK</div>
+  <h1>You are connected</h1>
+  <p class="lead">Your device has been authorized for guest WiFi.</p>
+  {% if portal_notice %}
+    <div class="alert alert-warning" role="alert">{{ portal_notice }}</div>
+  {% endif %}
+  <a class="btn btn-primary btn-lg w-100" href="{{ redirect_url }}">Continue</a>
+  <p class="small text-muted mt-3">If the captive browser does not close automatically, use Continue.</p>
+</section>
+{% endblock %}

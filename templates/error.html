@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="portal-panel">
+  <div class="brand-mark error">!</div>
+  <h1>{{ title }}</h1>
+  <p class="lead">{{ message }}</p>
+  <a class="btn btn-outline-primary btn-lg w-100" href="{{ url_for('portal.index') }}">Try again</a>
+</section>
+{% endblock %}

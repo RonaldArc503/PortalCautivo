@@ -1,0 +1,513 @@
+{% extends "base.html" %}
+
+{% block head_extra %}
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #f0f0f0;
+  }
+
+  .portal-shell {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  .card {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 2.5rem 2.25rem;
+    width: 100%;
+    max-width: 440px;
+    border: 1px solid #e8e8e8;
+    box-shadow:
+      0 2px 4px rgba(0,0,0,.04),
+      0 8px 24px rgba(0,0,0,.08),
+      0 24px 48px rgba(0,0,0,.06);
+  }
+
+  .logo-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+
+  .wifi-badge {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: #f5f5f5;
+    border: 1px solid #e8e8e8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .wifi-badge img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .logo-text {
+    line-height: 1.35;
+    min-width: 0;
+  }
+
+  .logo-text strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 500;
+    color: #111111;
+  }
+
+  .logo-text span {
+    font-size: 12px;
+    color: #a1a1aa;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 500;
+    color: #111111;
+    margin-bottom: .3rem;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: #71717a;
+    margin-bottom: 1.75rem;
+  }
+
+  .alert {
+    background: #fff5f5;
+    border: 1px solid #fca5a5;
+    color: #991b1b;
+    border-radius: 10px;
+    padding: .75rem 1rem;
+    font-size: 13px;
+    margin-bottom: 1.25rem;
+    display: none;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .alert.show {
+    display: flex;
+  }
+
+  .alert svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .field {
+    margin-bottom: 1.1rem;
+  }
+
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: #3f3f46;
+    margin-bottom: .4rem;
+  }
+
+  .field input[type="email"],
+  .field input[type="password"],
+  .field input[type="text"] {
+    width: 100%;
+    height: 46px;
+    background: #f9f9f9;
+    border: 1px solid #e4e4e7;
+    border-radius: 10px;
+    padding: 0 14px;
+    font-size: 15px;
+    font-family: inherit;
+    color: #111111;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+
+  .field input::placeholder {
+    color: #c4c4c7;
+  }
+
+  .field input:hover {
+    border-color: #c4c4c7;
+  }
+
+  .field input:focus {
+    border-color: #a1a1aa;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(0,0,0,.05);
+  }
+
+  .hint {
+    font-size: 12px;
+    color: #b4b4b8;
+    margin-top: .35rem;
+  }
+
+  .divider {
+    height: 1px;
+    background: #f0f0f0;
+    margin: 1.25rem 0;
+  }
+
+  .device-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    background: #f9f9f9;
+    border: 1px solid #ebebeb;
+    border-radius: 10px;
+    padding: .6rem 1rem;
+    font-size: 13px;
+    margin-bottom: .5rem;
+  }
+
+  .device-row span {
+    color: #a1a1aa;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .device-row span svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .device-row strong {
+    color: #3f3f46;
+    font-weight: 500;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .terms-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 1.25rem 0;
+  }
+
+  .terms-row input[type="checkbox"] {
+    margin-top: 2px;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    cursor: pointer;
+    accent-color: #b91c1c;
+  }
+
+  .terms-row label {
+    font-size: 13px;
+    color: #71717a;
+    cursor: pointer;
+    line-height: 1.5;
+  }
+
+  .terms-row a {
+    color: #3f3f46;
+    text-underline-offset: 2px;
+  }
+
+  .btn-primary {
+    width: 100%;
+    height: 48px;
+    background: #b91c1c;
+    color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background .15s, transform .1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn-primary svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .btn-primary:hover {
+    background: #991b1b;
+  }
+
+  .btn-primary:active {
+    transform: scale(.98);
+  }
+
+  .btn-primary:disabled {
+    opacity: .7;
+    cursor: not-allowed;
+  }
+
+  .btn-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-align: center;
+    margin-top: .85rem;
+    padding: .55rem;
+    font-size: 14px;
+    font-family: inherit;
+    color: #52525b;
+    text-decoration: none;
+    border-radius: 10px;
+    transition: background .15s, color .15s;
+  }
+
+  .btn-link svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .btn-link:hover {
+    background: #f5f5f5;
+    color: #111111;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .spin {
+    animation: spin 1s linear infinite;
+  }
+
+  @media (max-width: 480px) {
+    .portal-shell {
+      padding: 1.5rem;
+    }
+
+    .card {
+      padding: 2rem 1.5rem;
+      border-radius: 16px;
+    }
+
+    h1 {
+      font-size: 20px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="card" role="main">
+  <div class="logo-wrap">
+    <div class="wifi-badge">
+      <img src="{{ url_for('static', filename='img/unicaes-logo.png') }}" alt="UNICAES">
+    </div>
+    <div class="logo-text">
+      <strong>Portal de Acceso WiFi</strong>
+      <span>Universidad Católica de El Salvador</span>
+    </div>
+  </div>
+
+  <h1>Iniciar sesión</h1>
+  <p class="subtitle">Ingresa con tu correo institucional y carnet.</p>
+
+  <div class="alert{% if error %} show{% endif %}" id="error-box" role="alert" aria-live="polite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    <span id="error-msg">{{ error or '' }}</span>
+  </div>
+
+  <form id="login-form" method="post" action="{{ url_for('portal.login_submit') }}" novalidate>
+    {% for key, value in context.items() %}
+      <input type="hidden" name="{{ key }}" value="{{ value }}">
+    {% endfor %}
+
+    <div class="field">
+      <label for="email">Correo institucional</label>
+      <input
+        type="email"
+        id="email"
+        name="email"
+        autocomplete="email"
+        inputmode="email"
+        placeholder="usuario@catolica.edu.sv"
+        pattern="[a-zA-Z0-9._%+\-]+@catolica\.edu\.sv"
+        required
+        value="{{ form_data.get('email', '') }}">
+      <p class="hint">Solo se aceptan correos @catolica.edu.sv</p>
+    </div>
+
+    <div class="field">
+      <label for="carnet">Carnet</label>
+      <input
+        type="password"
+        id="carnet"
+        name="password"
+        autocomplete="current-password"
+        inputmode="text"
+        maxlength="11"
+        placeholder="2022-AB-123"
+        pattern="\d{4}-[A-Z]{2}-\d{3}"
+        required
+        value="{{ form_data.get('carnet', '') }}">
+      <input type="hidden" id="carnet-hidden" name="carnet" value="{{ form_data.get('carnet', '') }}">
+      <p class="hint">El formato se aplica automáticamente al escribir</p>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="device-row">
+      <span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+          <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+          <line x1="12" y1="20" x2="12.01" y2="20"/>
+        </svg>
+        Red
+      </span>
+      <strong>{{ context.get('ssid') or 'Red WiFi Invitados' }}</strong>
+    </div>
+
+    <div class="device-row">
+      <span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="14" rx="2"/>
+          <line x1="8" y1="21" x2="16" y2="21"/>
+          <line x1="12" y1="17" x2="12" y2="21"/>
+        </svg>
+        Dispositivo
+      </span>
+      <strong>{{ client_mac or 'Detectando desde UniFi...' }}</strong>
+    </div>
+
+    <div class="terms-row">
+      <input type="checkbox" id="accept_terms" name="accept_terms" value="yes" required>
+      <label for="accept_terms">
+        Acepto los <a href="#">términos de uso</a> del acceso a internet estudiantil.
+      </label>
+    </div>
+
+    <button class="btn-primary" type="submit" id="submit-btn" data-loading-label="Iniciando sesión...">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+        <polyline points="10 17 15 12 10 7"/>
+        <line x1="15" y1="12" x2="3" y2="12"/>
+      </svg>
+      <span id="btn-label">Conectarme</span>
+    </button>
+
+    <a class="btn-link" href="{{ url_for('portal.register_form', **context) }}" id="register-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="8.5" cy="7" r="4"/>
+        <line x1="20" y1="8" x2="20" y2="14"/>
+        <line x1="23" y1="11" x2="17" y2="11"/>
+      </svg>
+      Crear una cuenta nueva
+    </a>
+  </form>
+</main>
+
+<script>
+  const form = document.getElementById('login-form');
+  const btn = document.getElementById('submit-btn');
+  const btnLabel = document.getElementById('btn-label');
+  const carnetIn = document.getElementById('carnet');
+  const carnetHid = document.getElementById('carnet-hidden');
+  const emailIn = document.getElementById('email');
+  const termsChk = document.getElementById('accept_terms');
+  const errorBox = document.getElementById('error-box');
+  const errorMsg = document.getElementById('error-msg');
+
+  function formatCarnet(value) {
+    const cleaned = String(value || '')
+      .replace(/[^0-9A-Za-z]/g, '')
+      .toUpperCase()
+      .slice(0, 9);
+
+    let out = cleaned.substring(0, 4);
+    if (cleaned.length > 4) out += '-' + cleaned.substring(4, 6);
+    if (cleaned.length > 6) out += '-' + cleaned.substring(6, 9);
+    return out;
+  }
+
+  carnetIn.addEventListener('input', function () {
+    const formatted = formatCarnet(this.value);
+    this.value = formatted;
+    carnetHid.value = formatted;
+  });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+
+    const email = emailIn.value.trim();
+    const carnet = formatCarnet(carnetIn.value.trim());
+    carnetIn.value = carnet;
+    carnetHid.value = carnet;
+
+    if (!/^[a-zA-Z0-9._%+\-]+@catolica\.edu\.sv$/.test(email)) {
+      showError('Ingresa un correo institucional válido (@catolica.edu.sv).');
+      emailIn.focus();
+      return;
+    }
+
+    if (!/^\d{4}-[A-Z]{2}-\d{3}$/.test(carnet)) {
+      showError('El carnet debe tener el formato 2022-AB-123.');
+      carnetIn.focus();
+      return;
+    }
+
+    if (!termsChk.checked) {
+      showError('Debes aceptar los términos de uso para continuar.');
+      return;
+    }
+
+    hideError();
+    setLoading(true);
+    form.submit();
+  });
+
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    errorBox.classList.add('show');
+    errorBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function hideError() {
+    errorBox.classList.remove('show');
+  }
+
+  function setLoading(on) {
+    btn.disabled = on;
+    if (on) {
+      btn.querySelector('svg').classList.add('spin');
+      btnLabel.textContent = btn.dataset.loadingLabel || 'Iniciando sesión...';
+    } else {
+      btn.querySelector('svg').classList.remove('spin');
+      btnLabel.textContent = 'Conectarme';
+    }
+  }
+</script>
+{% endblock %}

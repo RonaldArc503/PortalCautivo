@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="portal-panel">
+  <div class="brand-mark">...</div>
+  <h1>Connecting</h1>
+  <p class="lead">Please keep this window open while your device is authorized.</p>
+  <meta http-equiv="refresh" content="1;url={{ continue_url }}">
+  <a class="btn btn-primary btn-lg w-100" href="{{ continue_url }}">Continue</a>
+</section>
+{% endblock %}

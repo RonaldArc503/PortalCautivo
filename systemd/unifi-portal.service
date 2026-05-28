@@ -1,0 +1,15 @@
+[Unit]
+Description=UniFi Captive Portal
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/unifi-portal
+EnvironmentFile=/opt/unifi-portal/.env
+ExecStart=/opt/unifi-portal/.venv/bin/gunicorn -c /opt/unifi-portal/gunicorn.conf.py app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
