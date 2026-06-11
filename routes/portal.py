@@ -3,6 +3,7 @@ import logging
 from flask import Blueprint, current_app, redirect, render_template, request, session, url_for
 
 from services.firebase_auth import FirebasePortalError, FirebasePortalService, FirebaseUser
+from services.queue import enqueue_connection_save
 from services.unifi import UniFiClient, UniFiPortalError
 from utils.context import build_context, get_client_mac, safe_redirect_url
 from utils.security import is_rate_limited
@@ -17,7 +18,6 @@ from utils.validators import (
 
 portal_bp = Blueprint("portal", __name__)
 logger = logging.getLogger(__name__)
-last_unifi_context: dict[str, str] = {}
 
 
 @portal_bp.get("/")
@@ -49,8 +49,6 @@ def register_submit():
 
 
 def _request_context(extra: dict[str, str] | None = None) -> dict[str, str]:
-    global last_unifi_context
-
     raw_context = dict(session.get("unifi_context", {}))
     raw_context.update(request.args.to_dict(flat=True))
     if extra:
@@ -58,10 +56,6 @@ def _request_context(extra: dict[str, str] | None = None) -> dict[str, str]:
 
     context = build_context(raw_context)
     if context:
-        session["unifi_context"] = context
-        last_unifi_context = context
-    elif last_unifi_context:
-        context = dict(last_unifi_context)
         session["unifi_context"] = context
     return context
 
@@ -158,25 +152,28 @@ def authorize_pending():
 
     user_data = session.get("firebase_user") or {}
     if user_data.get("uid") and user_data.get("email"):
-        try:
-            user = FirebaseUser(
-                uid=user_data["uid"],
-                email=user_data["email"],
-                id_token="",
-                refresh_token="",
-                first_name=user_data.get("first_name", ""),
-                last_name=user_data.get("last_name", ""),
-                carnet=user_data.get("carnet", ""),
-            )
-            FirebasePortalService(current_app.config["CONFIG_OBJECT"]).save_connection(
-                user,
-                context,
-                client_mac,
-                result.response,
-            )
-        except FirebasePortalError as exc:
-            logger.exception("Firestore save failed for uid=%s mac=%s", user_data.get("uid"), client_mac)
-            session["portal_notice"] = str(exc)
+        if enqueue_connection_save(user_data, context, client_mac, result.response):
+            logger.info("Queued Firestore save for uid=%s mac=%s", user_data.get("uid"), client_mac)
+        else:
+            try:
+                user = FirebaseUser(
+                    uid=user_data["uid"],
+                    email=user_data["email"],
+                    id_token="",
+                    refresh_token="",
+                    first_name=user_data.get("first_name", ""),
+                    last_name=user_data.get("last_name", ""),
+                    carnet=user_data.get("carnet", ""),
+                )
+                FirebasePortalService(current_app.config["CONFIG_OBJECT"]).save_connection(
+                    user,
+                    context,
+                    client_mac,
+                    result.response,
+                )
+            except FirebasePortalError as exc:
+                logger.exception("Firestore save failed for uid=%s mac=%s", user_data.get("uid"), client_mac)
+                session["portal_notice"] = str(exc)
 
     session.pop("pending_authorization_context", None)
     session.pop("firebase_user", None)
@@ -194,6 +191,12 @@ def success():
 @portal_bp.get("/health")
 def health():
     return {"status": "ok"}, 200
+
+
+@portal_bp.get("/terms")
+def terms():
+    context = _request_context()
+    return render_template("terms.html", context=context)
 
 
 @portal_bp.get("/guest/s/<site>")

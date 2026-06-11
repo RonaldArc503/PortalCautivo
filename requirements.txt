@@ -3,3 +3,5 @@ gunicorn==22.0.0
 python-dotenv==1.0.1
 requests==2.32.3
 firebase-admin==6.5.0
+redis==5.0.7
+rq==1.16.2

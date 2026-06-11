@@ -1,14 +1,25 @@
+import logging
 import time
 from collections import defaultdict, deque
 
 from flask import Flask, render_template
+from redis import RedisError
 
 from config import Config
+from utils.redis_client import get_redis_client
+
+logger = logging.getLogger(__name__)
 
 _hits: dict[str, deque[float]] = defaultdict(deque)
 
 
 def is_rate_limited(identity: str) -> bool:
+    if Config.RATE_LIMIT_REDIS_ENABLED:
+        try:
+            return _is_rate_limited_redis(identity)
+        except RedisError as exc:
+            logger.warning("Redis rate limit unavailable, falling back to in-memory: %s", exc)
+
     now = time.time()
     window = Config.RATE_LIMIT_WINDOW_SECONDS
     bucket = _hits[identity]
@@ -16,6 +27,22 @@ def is_rate_limited(identity: str) -> bool:
         bucket.popleft()
     bucket.append(now)
     return len(bucket) > Config.RATE_LIMIT_MAX_REQUESTS
+
+
+def _is_rate_limited_redis(identity: str) -> bool:
+    now = time.time()
+    window = Config.RATE_LIMIT_WINDOW_SECONDS
+    key = f"rate_limit:{identity}"
+    member = str(time.time_ns())
+    client = get_redis_client()
+
+    pipeline = client.pipeline()
+    pipeline.zadd(key, {member: now})
+    pipeline.zremrangebyscore(key, 0, now - window)
+    pipeline.zcard(key)
+    pipeline.expire(key, window + 1)
+    _, _, count, _ = pipeline.execute()
+    return count > Config.RATE_LIMIT_MAX_REQUESTS
 
 
 def apply_security_headers(app: Flask) -> None:

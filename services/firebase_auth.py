@@ -93,7 +93,10 @@ class FirebasePortalService:
             "returnSecureToken": True,
         }
         data = self._auth_request("accounts:signInWithPassword", payload)
-        return self._user_with_profile(self._user_from_auth_response(data, carnet=carnet))
+        user = self._user_with_profile(self._user_from_auth_response(data, carnet=carnet))
+        if self.is_user_blocked(user.uid):
+            raise FirebasePortalError("This account is blocked. Contact the network administrator.")
+        return user
 
     def save_connection(
         self,
@@ -152,6 +155,64 @@ class FirebasePortalService:
                 "createdAt": now,
             }
         )
+
+    def list_users(self) -> list[dict[str, Any]]:
+        try:
+            users: list[dict[str, Any]] = []
+            for snapshot in self._firestore_client().collection(self.config.FIREBASE_USERS_COLLECTION).stream():
+                data = snapshot.to_dict() or {}
+                data["uid"] = data.get("uid") or snapshot.id
+                users.append(data)
+            users.sort(key=lambda item: (item.get("fullName") or item.get("email") or item.get("uid") or "").lower())
+            return users
+        except FirebasePortalError:
+            raise
+        except Exception as exc:
+            raise FirebasePortalError("Unable to load users from Firestore.") from exc
+
+    def is_user_blocked(self, uid: str) -> bool:
+        if not uid:
+            return False
+        try:
+            snapshot = self._firestore_client().collection(self.config.FIREBASE_USERS_COLLECTION).document(uid).get()
+            if not snapshot.exists:
+                return False
+            data = snapshot.to_dict() or {}
+            return bool(data.get("blocked", False))
+        except FirebasePortalError:
+            raise
+        except Exception as exc:
+            raise FirebasePortalError("Unable to verify account access right now.") from exc
+
+    def set_user_blocked(self, uid: str, blocked: bool, mac: str = "") -> None:
+        if not uid:
+            raise FirebasePortalError("User id is required.")
+
+        now = datetime.now(timezone.utc)
+        update_data: dict[str, Any] = {
+            "blocked": blocked,
+            "updatedAt": now,
+        }
+        if blocked:
+            update_data.update(
+                {
+                    "blockedAt": now,
+                    "blockedBy": "admin",
+                    "lastBlockedMac": mac,
+                }
+            )
+        else:
+            update_data["unblockedAt"] = now
+
+        try:
+            self._firestore_client().collection(self.config.FIREBASE_USERS_COLLECTION).document(uid).set(
+                update_data,
+                merge=True,
+            )
+        except FirebasePortalError:
+            raise
+        except Exception as exc:
+            raise FirebasePortalError("Unable to update this user in Firestore.") from exc
 
     def _auth_request(self, method: str, payload: dict[str, Any]) -> dict[str, Any]:
         if not self.config.FIREBASE_WEB_API_KEY:

@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block head_extra %}
+<style>
+  body {
+    background: #f4f6f8;
+  }
+
+  .portal-shell {
+    display: block;
+    padding: 24px;
+  }
+
+  .admin-page {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+
+  .admin-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .admin-header h1 {
+    margin: 0;
+    color: #111827;
+    font-size: 26px;
+    font-weight: 700;
+  }
+
+  .admin-header p {
+    margin: 4px 0 0;
+    color: #5b6470;
+  }
+
+  .admin-logout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 0 14px;
+    border: 1px solid #cfd8e3;
+    border-radius: 6px;
+    color: #374151;
+    background: #ffffff;
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .admin-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .stat {
+    padding: 16px;
+    border: 1px solid #d9e0e7;
+    border-radius: 8px;
+    background: #ffffff;
+  }
+
+  .stat span {
+    display: block;
+    color: #5b6470;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .stat strong {
+    display: block;
+    margin-top: 6px;
+    color: #111827;
+    font-size: 30px;
+  }
+
+  .admin-section {
+    margin-bottom: 22px;
+    border: 1px solid #d9e0e7;
+    border-radius: 8px;
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  .admin-section h2 {
+    margin: 0;
+    padding: 14px 16px;
+    border-bottom: 1px solid #e5e7eb;
+    color: #111827;
+    font-size: 18px;
+  }
+
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .admin-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .admin-table th,
+  .admin-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #eef2f6;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .admin-table th {
+    color: #4b5563;
+    background: #f8fafc;
+    font-size: 12px;
+    text-transform: uppercase;
+  }
+
+  .admin-table td {
+    color: #1f2937;
+    font-size: 14px;
+  }
+
+  .muted {
+    color: #6b7280;
+  }
+
+  .status {
+    display: inline-flex;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .status.active {
+    color: #166534;
+    background: #dcfce7;
+  }
+
+  .status.blocked {
+    color: #991b1b;
+    background: #fee2e2;
+  }
+
+  .action-btn {
+    min-width: 104px;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 6px;
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  .action-btn.block {
+    background: #b91c1c;
+  }
+
+  .action-btn.unblock {
+    background: #0f766e;
+  }
+
+  .action-btn:disabled {
+    opacity: .65;
+  }
+
+  .empty {
+    padding: 16px;
+    color: #6b7280;
+  }
+
+  .admin-alert {
+    margin-bottom: 16px;
+    padding: 10px 12px;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    color: #991b1b;
+    background: #fff5f5;
+  }
+
+  @media (max-width: 720px) {
+    .admin-header {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .admin-stats {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% macro user_table(rows, action) %}
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Carnet</th>
+            <th>Email</th>
+            <th>Ultima MAC</th>
+            <th>Estado</th>
+            <th>Accion</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in rows %}
+            <tr>
+              <td>{{ user.fullName or ((user.firstName or '') ~ ' ' ~ (user.lastName or ''))|trim or 'Sin nombre' }}</td>
+              <td>{{ user.carnet or 'Sin carnet' }}</td>
+              <td>{{ user.email or 'Sin email' }}</td>
+              <td class="muted">{{ user.lastDeviceMac or 'Sin MAC' }}</td>
+              <td>
+                {% if user.blocked %}
+                  <span class="status blocked">Bloqueado</span>
+                {% else %}
+                  <span class="status active">Activo</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if action == 'block' %}
+                  <button class="action-btn block" data-action="block" data-uid="{{ user.uid }}" data-mac="{{ user.lastDeviceMac or '' }}">Bloquear</button>
+                {% else %}
+                  <button class="action-btn unblock" data-action="unblock" data-uid="{{ user.uid }}">Desbloquear</button>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">No hay usuarios en esta seccion.</div>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<section class="admin-page">
+  <header class="admin-header">
+    <div>
+      <h1>Panel Administrativo</h1>
+      <p>Usuarios registrados en Firestore.</p>
+    </div>
+    <a class="admin-logout" href="{{ url_for('admin.logout') }}">Cerrar sesion</a>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="admin-alert" role="alert">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="admin-stats" aria-label="Resumen de usuarios">
+    <div class="stat">
+      <span>Todos</span>
+      <strong>{{ users|length }}</strong>
+    </div>
+    <div class="stat">
+      <span>Activos</span>
+      <strong>{{ active|length }}</strong>
+    </div>
+    <div class="stat">
+      <span>Bloqueados</span>
+      <strong>{{ blocked|length }}</strong>
+    </div>
+  </div>
+
+  <section class="admin-section">
+    <h2>Usuarios Activos</h2>
+    {{ user_table(active, 'block') }}
+  </section>
+
+  <section class="admin-section">
+    <h2>Usuarios Bloqueados</h2>
+    {{ user_table(blocked, 'unblock') }}
+  </section>
+</section>
+
+<script>
+  document.querySelectorAll('[data-action]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const uid = button.dataset.uid;
+      const action = button.dataset.action;
+      const mac = button.dataset.mac || '';
+      const message = action === 'block' ? 'Bloquear este usuario?' : 'Desbloquear este usuario?';
+
+      if (!window.confirm(message)) {
+        return;
+      }
+
+      button.disabled = true;
+      try {
+        const response = await fetch(`/admin/${action}/${uid}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mac })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          window.alert(data.message || 'No se pudo completar la accion.');
+          button.disabled = false;
+          return;
+        }
+        window.location.reload();
+      } catch (error) {
+        window.alert('No se pudo contactar el servidor.');
+        button.disabled = false;
+      }
+    });
+  });
+</script>
+{% endblock %}

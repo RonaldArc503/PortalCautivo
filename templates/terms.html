@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block head_extra %}
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(circle at top, rgba(185, 28, 28, 0.12), transparent 30%),
+      linear-gradient(180deg, #f7f7f8 0%, #f1f1f2 100%);
+  }
+
+  .terms-card {
+    width: 100%;
+    max-width: 760px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid #e7e7ea;
+    border-radius: 24px;
+    padding: 2rem;
+    box-shadow:
+      0 6px 16px rgba(0, 0, 0, 0.04),
+      0 18px 50px rgba(0, 0, 0, 0.08);
+  }
+
+  .terms-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: .45rem .8rem;
+    border-radius: 999px;
+    background: #fff5f5;
+    color: #991b1b;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
+
+  .terms-eyebrow span {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #b91c1c;
+  }
+
+  h1 {
+    font-size: clamp(1.8rem, 3vw, 2.6rem);
+    line-height: 1.1;
+    color: #111111;
+    margin: 0 0 .75rem;
+  }
+
+  .lead {
+    font-size: 1rem;
+    color: #52525b;
+    line-height: 1.7;
+    margin: 0 0 1.5rem;
+  }
+
+  .section-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .info-box {
+    background: #fafafa;
+    border: 1px solid #ebebef;
+    border-radius: 18px;
+    padding: 1rem 1.05rem;
+  }
+
+  .info-box h2 {
+    font-size: .98rem;
+    margin: 0 0 .5rem;
+    color: #111111;
+  }
+
+  .info-box p,
+  .info-box li {
+    color: #52525b;
+    line-height: 1.65;
+    font-size: .95rem;
+  }
+
+  .info-box ul {
+    margin: 0;
+    padding-left: 1.15rem;
+  }
+
+  .highlight {
+    margin-top: 1rem;
+    background: linear-gradient(180deg, #fff7f7 0%, #fffdfd 100%);
+    border: 1px solid #f5c2c2;
+    border-radius: 18px;
+    padding: 1rem 1.05rem;
+    color: #7f1d1d;
+  }
+
+  .highlight strong {
+    display: block;
+    margin-bottom: .35rem;
+  }
+
+  .actions {
+    display: flex;
+    gap: .75rem;
+    margin-top: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .btn-return {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 1.2rem;
+    border-radius: 12px;
+    background: #b91c1c;
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 600;
+    transition: background .15s, transform .1s;
+  }
+
+  .btn-return:hover {
+    background: #991b1b;
+    color: #ffffff;
+  }
+
+  .btn-return:active {
+    transform: scale(.98);
+  }
+
+  .btn-secondary-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 1.2rem;
+    border-radius: 12px;
+    border: 1px solid #d4d4d8;
+    color: #3f3f46;
+    text-decoration: none;
+    background: #ffffff;
+  }
+
+  @media (max-width: 720px) {
+    .terms-card {
+      padding: 1.3rem;
+      border-radius: 20px;
+    }
+
+    .section-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="terms-card" aria-labelledby="terms-title">
+  <div class="terms-eyebrow"><span></span> Proyecto universitario</div>
+  <h1 id="terms-title">Términos y condiciones del portal cautivo</h1>
+  <p class="lead">
+    Este portal forma parte de un proyecto de la universidad para la materia de Redes Inalámbricas -A-,
+    impartida por el docente Ing. Rafael Antonio Salazar Aguilar. Su propósito es apoyar la cobertura de
+    conectividad en toda la universidad mediante un acceso centralizado, controlado y seguro.
+  </p>
+
+  <div class="section-grid">
+    <article class="info-box">
+      <h2>Propósito del sistema</h2>
+      <p>
+        La plataforma autentica a los usuarios antes de permitirles el acceso a la red, con el fin de
+        administrar el servicio de forma ordenada, mejorar la experiencia de conexión y facilitar el control
+        del acceso en las distintas áreas de la universidad.
+      </p>
+    </article>
+
+    <article class="info-box">
+      <h2>Tratamiento de datos</h2>
+      <p>
+        Los datos proporcionados por el usuario se almacenan de forma segura en la nube, exclusivamente para
+        fines operativos del portal, control de acceso y registro de conexiones, siguiendo buenas prácticas de
+        protección y minimización de información.
+      </p>
+    </article>
+  </div>
+
+  <article class="info-box">
+    <h2>Uso autorizado</h2>
+    <ul>
+      <li>El acceso está destinado únicamente a la comunidad universitaria y a los dispositivos identificados por UniFi.</li>
+      <li>El usuario se compromete a proporcionar información veraz y a usar el servicio de manera responsable.</li>
+      <li>La administración podrá bloquear el acceso ante uso indebido, suplantación o incumplimiento de estas condiciones.</li>
+      <li>El portal puede registrar la MAC del dispositivo y parámetros de conexión para fines de control y soporte.</li>
+    </ul>
+  </article>
+
+  <div class="highlight">
+    <strong>Importante</strong>
+    Al continuar, el usuario acepta que el portal registre la información mínima necesaria para habilitar el acceso,
+    dar seguimiento a la conexión y mantener la seguridad de la red universitaria.
+  </div>
+
+  <div class="actions">
+    <a class="btn-return" href="{{ url_for('portal.index') }}">Regresar</a>
+    <a class="btn-secondary-link" href="{{ url_for('portal.login_form') }}">Volver al acceso</a>
+  </div>
+</section>
+{% endblock %}

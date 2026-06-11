@@ -8,6 +8,7 @@ Production-ready external captive portal for UniFi Network. It uses Flask, Jinja
 - `routes/portal.py` serves `/`, `/login`, `/authorize`, `/success`, `/health`, and `/guest/s/<site>`.
 - `services/unifi.py` logs in to UniFi with `POST /api/login` and authorizes guests with `POST /api/s/default/cmd/stamgr`.
 - `services/firebase_auth.py` authenticates users with Firebase Authentication and stores portal activity in Firestore.
+- `routes/admin.py` can mark users blocked in Firestore and, when enabled, send `block-sta` to UniFi for the user's last client MAC.
 - `utils/context.py` preserves all UniFi redirect parameters while excluding student form fields from the UniFi context payload.
 - `static/` contains local CSS/assets only. No CDN and no frontend framework.
 
@@ -117,8 +118,14 @@ UNIFI_SITE=default
 UNIFI_USERNAME=hotspot-api-user
 UNIFI_PASSWORD=strong-controller-password
 UNIFI_VERIFY_SSL=false
+UNIFI_ENABLE_AUTH=true
+UNIFI_ENABLE_BLOCK=false
 ACCESS_MINUTES=60
 DEFAULT_REDIRECT_URL=https://www.google.com
+RATE_LIMIT_REDIS_ENABLED=false
+REDIS_URL=redis://localhost:6379/0
+QUEUE_ENABLED=false
+QUEUE_NAME=portal-jobs
 
 FIREBASE_WEB_API_KEY=your-firebase-web-api-key
 FIREBASE_PROJECT_ID=your-firebase-project-id
@@ -126,6 +133,7 @@ FIREBASE_CREDENTIALS_PATH=/opt/unifi-portal/firebase-service-account.json
 ```
 
 Use `UNIFI_VERIFY_SSL=true` with a valid controller certificate.
+Set `UNIFI_ENABLE_BLOCK=true` only when the UniFi API user is allowed to block clients. Admin blocking always updates Firestore first; controller blocking failures are logged and returned as a warning response without undoing the Firestore block.
 
 Firebase requirements:
 
@@ -133,6 +141,29 @@ Firebase requirements:
 - Create a service account JSON file for Firestore server writes.
 - Set either `FIREBASE_CREDENTIALS_PATH` or `FIREBASE_CREDENTIALS_JSON`.
 - Firestore writes use `users/{uid}` plus `users/{uid}/connections/{autoId}` and a `carnet_index/{carnet}` guard document. Each connection stores the full `unifiContext`, authorization response, and a `student` block with UID, email, first name, last name, full name, and carnet.
+
+## Concurrency and Redis
+
+For shared rate limiting and background Firestore saves, enable Redis:
+
+```text
+RATE_LIMIT_REDIS_ENABLED=true
+QUEUE_ENABLED=true
+REDIS_URL=redis://localhost:6379/0
+QUEUE_NAME=portal-jobs
+```
+
+Run the worker locally:
+
+```powershell
+.\.venv\Scripts\python.exe worker.py
+```
+
+If using Docker, set `REDIS_URL=redis://redis:6379/0` in `.env` and run:
+
+```powershell
+docker compose up --build
+```
 
 ## Docker
 

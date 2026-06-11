@@ -1,6 +1,7 @@
 from flask import Flask
 
 from config import Config
+from routes.admin import admin_bp
 from routes.portal import portal_bp
 from utils.logging import configure_logging
 from utils.security import apply_security_headers, register_error_handlers
@@ -13,6 +14,7 @@ def create_app() -> Flask:
     configure_logging(app)
     apply_security_headers(app)
     register_error_handlers(app)
+    app.register_blueprint(admin_bp)
     app.register_blueprint(portal_bp)
 
     return app

@@ -21,6 +21,13 @@ class AuthorizationResult:
     response: dict[str, Any] | None = None
 
 
+@dataclass(frozen=True)
+class UniFiCommandResult:
+    ok: bool
+    message: str
+    response: dict[str, Any] | None = None
+
+
 class UniFiClient:
     def __init__(self, config: type[Config] = Config):
         self.config = config
@@ -61,11 +68,24 @@ class UniFiClient:
 
         raise UniFiPortalError(f"UniFi authorization failed: {last_error}")
 
+    def block_client(self, client_mac: str) -> UniFiCommandResult:
+        if not self.config.UNIFI_ENABLE_BLOCK:
+            logger.warning("UniFi client blocking disabled by UNIFI_ENABLE_BLOCK=false")
+            return UniFiCommandResult(True, "Client blocking bypassed by configuration")
+
+        last_error: Exception | None = None
+
+        for attempt in range(1, self.config.UNIFI_RETRY_COUNT + 2):
+            try:
+                self.login()
+                return self._post_block_client(client_mac)
+            except (RequestException, UniFiPortalError) as exc:
+                last_error = exc
+                logger.warning("UniFi block-client attempt %s failed: %s", attempt, exc)
+
+        raise UniFiPortalError(f"UniFi client blocking failed: {last_error}")
+
     def _post_authorize_guest(self, client_mac: str, minutes: int) -> AuthorizationResult:
-        url = (
-            f"{self.config.normalized_unifi_base_url()}"
-            f"/api/s/{self.config.UNIFI_SITE}/cmd/stamgr"
-        )
         payload = {
             "cmd": "authorize-guest",
             "mac": client_mac,
@@ -73,17 +93,37 @@ class UniFiClient:
         }
 
         logger.info("Authorizing UniFi guest mac=%s minutes=%s", client_mac, minutes)
+        data = self._post_stamgr_command(payload, "Guest authorization")
+        return AuthorizationResult(True, "Guest authorized", data)
+
+    def _post_block_client(self, client_mac: str) -> UniFiCommandResult:
+        payload = {
+            "cmd": "block-sta",
+            "mac": client_mac,
+        }
+
+        logger.info("Blocking UniFi client mac=%s", client_mac)
+        data = self._post_stamgr_command(payload, "Client blocking")
+        return UniFiCommandResult(True, "Client blocked", data)
+
+    def _post_stamgr_command(self, payload: dict[str, Any], operation: str) -> dict[str, Any]:
+        url = (
+            f"{self.config.normalized_unifi_base_url()}"
+            f"/api/s/{self.config.UNIFI_SITE}/cmd/stamgr"
+        )
+
         response = self.session.post(
             url,
             json=payload,
             timeout=self.config.UNIFI_TIMEOUT_SECONDS,
         )
         if response.status_code not in {200, 201}:
-            raise UniFiPortalError(f"Guest authorization failed with HTTP {response.status_code}")
+            raise UniFiPortalError(f"{operation} failed with HTTP {response.status_code}")
 
         data = response.json() if response.content else {}
-        if data.get("meta", {}).get("rc") == "error":
-            message = data.get("meta", {}).get("msg", "UniFi returned an authorization error")
+        meta = data.get("meta", {})
+        if meta.get("rc") == "error":
+            message = meta.get("msg", f"UniFi returned an error during {operation.lower()}")
             raise UniFiPortalError(message)
 
-        return AuthorizationResult(True, "Guest authorized", data)
+        return data
